@@ -368,6 +368,94 @@
       var dayRangePreference = "献立は月曜から土曜までの6日分。";
       var endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
       var fallbackEndpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
+      var expectedDays = ["月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"];
+      var menuDishSchema = {
+        type: "OBJECT",
+        properties: {
+          name: { type: "STRING" },
+          note: { type: "STRING" },
+          timeMinutes: { type: "INTEGER" },
+          ingredients: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                name: { type: "STRING" },
+                amount: { type: "STRING" }
+              },
+              required: ["name", "amount"]
+            }
+          },
+          seasonings: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                name: { type: "STRING" },
+                amount: { type: "STRING" }
+              },
+              required: ["name", "amount"]
+            }
+          },
+          steps: {
+            type: "ARRAY",
+            minItems: 3,
+            maxItems: 4,
+            items: { type: "STRING" }
+          }
+        },
+        required: ["name", "note", "timeMinutes", "ingredients", "seasonings", "steps"]
+      };
+      var menuResponseSchema = {
+        type: "OBJECT",
+        properties: {
+          days: {
+            type: "ARRAY",
+            minItems: 6,
+            maxItems: 6,
+            items: {
+              type: "OBJECT",
+              properties: {
+                day: { type: "STRING", enum: expectedDays },
+                main: menuDishSchema,
+                sides: {
+                  type: "ARRAY",
+                  minItems: 2,
+                  maxItems: 2,
+                  items: menuDishSchema
+                },
+                easy: { type: "BOOLEAN" }
+              },
+              required: ["day", "main", "sides", "easy"]
+            }
+          },
+          shoppingList: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                item: { type: "STRING" },
+                total: { type: "STRING" },
+                dailyAmounts: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      day: { type: "STRING", enum: expectedDays },
+                      amount: { type: "STRING" }
+                    },
+                    required: ["day", "amount"]
+                  }
+                },
+                store: { type: "STRING", enum: ["業務スーパー", "スーパー（生鮮）"] },
+                category: { type: "STRING", enum: ["肉・魚", "野菜", "その他", "調味料"] }
+              },
+              required: ["item", "total", "dailyAmounts", "store", "category"]
+            }
+          }
+        },
+        required: ["days", "shoppingList"]
+      };
       var defaultPreferences = [
         dayRangePreference,
         "夕食は主菜1品＋副菜2品。汁ものは不要なので作らない。",
@@ -773,40 +861,72 @@
         renderShoppingGroups();
       }
 
-      function validateDish(dish) {
-        if (!dish || typeof dish.name !== "string" || typeof dish.timeMinutes !== "number" ||
-            !Number.isFinite(dish.timeMinutes) || dish.timeMinutes < 1 ||
-            !Array.isArray(dish.ingredients) || dish.ingredients.length === 0 ||
-            !dish.ingredients.every(function (ingredient) {
-              return ingredient && typeof ingredient.name === "string" && typeof ingredient.amount === "string";
-            }) ||
-            !Array.isArray(dish.steps) || dish.steps.length < 3 || dish.steps.length > 5 ||
-            !dish.steps.every(function (step) { return typeof step === "string"; }) ||
-            !Array.isArray(dish.seasonings) ||
-            !dish.seasonings.every(function (seasoning) {
-              return seasoning && typeof seasoning.name === "string" && typeof seasoning.amount === "string";
-            })) {
-          throw new Error("レシピの形式が正しくありません。もう一度作成してください。");
+      function createMenuFormatError(location, detail) {
+        var error = new Error("レシピの形式が正しくありません。もう一度作成してください。");
+        error.isMenuFormatError = true;
+        error.location = location;
+        error.detail = detail || "";
+        return error;
+      }
+
+      function validateDish(dish, location) {
+        if (!dish || typeof dish !== "object") throw createMenuFormatError(location, "料理データがありません");
+        if (typeof dish.name !== "string") throw createMenuFormatError(location + ".name", "料理名が文字列ではありません");
+        if (typeof dish.timeMinutes !== "number" || !Number.isFinite(dish.timeMinutes) || dish.timeMinutes < 1) {
+          throw createMenuFormatError(location + ".timeMinutes", "調理時間が正しくありません");
         }
+        if (!Array.isArray(dish.ingredients) || dish.ingredients.length === 0) {
+          throw createMenuFormatError(location + ".ingredients", "食材一覧がありません");
+        }
+        dish.ingredients.forEach(function (ingredient, index) {
+          var ingredientLocation = location + ".ingredients[" + index + "]";
+          if (!ingredient || typeof ingredient.name !== "string" || typeof ingredient.amount !== "string") {
+            throw createMenuFormatError(ingredientLocation, "食材名または分量が正しくありません");
+          }
+        });
+        if (!Array.isArray(dish.steps) || dish.steps.length < 3 || dish.steps.length > 4 ||
+            !dish.steps.every(function (step) { return typeof step === "string"; })) {
+          throw createMenuFormatError(location + ".steps", "作り方は3〜4手順で、すべて文字列にしてください");
+        }
+        if (!Array.isArray(dish.seasonings)) {
+          throw createMenuFormatError(location + ".seasonings", "調味料一覧が配列ではありません");
+        }
+        dish.seasonings.forEach(function (seasoning, index) {
+          var seasoningLocation = location + ".seasonings[" + index + "]";
+          if (!seasoning || typeof seasoning.name !== "string" || typeof seasoning.amount !== "string") {
+            throw createMenuFormatError(seasoningLocation, "調味料名または分量が正しくありません");
+          }
+        });
         dish.note = typeof dish.note === "string" ? dish.note : "";
         return dish;
       }
 
       function validateMenu(data) {
-        if (!data || !Array.isArray(data.days) || data.days.length !== 6 || !Array.isArray(data.shoppingList)) {
-          throw new Error("献立データの形式が正しくありません。もう一度お試しください。");
+        if (!data || typeof data !== "object") {
+          throw createMenuFormatError("root", "献立データがありません");
         }
-        var expectedDays = ["月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"];
+        if (!Array.isArray(data.days) || data.days.length !== 6) {
+          throw createMenuFormatError("days", "献立は月曜〜土曜の6日分である必要があります");
+        }
+        if (!Array.isArray(data.shoppingList)) {
+          throw createMenuFormatError("shoppingList", "買い物リストが配列ではありません");
+        }
         data.days.forEach(function (day, index) {
           if (!day || !Array.isArray(day.sides) || day.sides.length !== 2) {
-            throw new Error("献立の一部が不足しています。もう一度作成してください。");
+            throw createMenuFormatError("days[" + index + "].sides", "副菜が2品ではありません");
+          }
+          if (day.day !== expectedDays[index]) {
+            throw createMenuFormatError("days[" + index + "].day", "曜日が月曜〜土曜の順ではありません");
           }
           day.day = expectedDays[index];
-          day.main = validateDish(day.main);
-          day.sides = day.sides.map(validateDish);
+          day.main = validateDish(day.main, "days[" + index + "].main");
+          day.sides = day.sides.map(function (side, sideIndex) {
+            return validateDish(side, "days[" + index + "].sides[" + sideIndex + "]");
+          });
           day.easy = day.easy === true;
         });
         data.shoppingList.forEach(function (entry, index) {
+          var location = "shoppingList[" + index + "]";
           if (!entry || typeof entry.item !== "string" || typeof entry.total !== "string" ||
               (entry.store !== "業務スーパー" && entry.store !== "スーパー（生鮮）") ||
               ["肉・魚", "野菜", "その他", "調味料"].indexOf(entry.category) === -1 ||
@@ -814,7 +934,7 @@
               !entry.dailyAmounts.every(function (use) {
                 return use && expectedDays.indexOf(use.day) !== -1 && typeof use.amount === "string";
               })) {
-            throw new Error("買い物リストの形式が正しくありません。もう一度作成してください。");
+            throw createMenuFormatError(location, "買い物リストの項目、店、分類、合計量または曜日別分量が正しくありません");
           }
         });
         return data;
@@ -899,7 +1019,7 @@
         return [
           "あなたは家庭料理の献立作成アシスタントです。以下の条件を守り、日本語のJSONだけを返してください。",
           "月曜日から土曜日まで6日分の夕食を作り、各日につき主菜1品、副菜2品だけを含めてください。日曜日の献立は作らないでください。汁物は不要なので絶対に作らないでください。",
-          "主菜と副菜2品の全18品それぞれに、目安の調理時間（分）、食材と人数分の分量、調味料と人数分の分量、3〜5個の短い作り方手順を含めてください。",
+          "主菜と副菜2品の全18品それぞれに、目安の調理時間（分）、食材と人数分の分量、調味料と人数分の分量、3〜4個の短い作り方手順を含めてください。手順は1文を短く、合計で長くならないようにしてください。",
           "料理の材料・調味料の分量は、入力された人数分にしてください。買い物リストには料理に必要な全食材と調味料を個別に含め（冷蔵庫にあると入力された食材は除く）、同じ食材の重複をまとめて6日分の合計量と使う曜日ごとの量を必ず記載してください。",
           "買い物リストのcategoryは「肉・魚」「野菜」「その他」「調味料」のいずれかにしてください。肉と生の魚は「肉・魚」、生鮮野菜は「野菜」、卵、豆腐、乳製品、乾物、缶詰、麺、米、冷凍食品は「その他」、調味料は「調味料」です。",
           "買い物リストの店は必ず「業務スーパー」か「スーパー（生鮮）」のどちらかにしてください。冷凍食品、加工食品、乾物、調味料、缶詰、麺、米など業務スーパーでも買えるものは「業務スーパー」にし、生鮮野菜、肉、魚、卵、乳製品、豆腐などは「スーパー（生鮮）」にしてください。どちらでも買えるものは「業務スーパー」にしてください。",
@@ -940,7 +1060,11 @@
           },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: "application/json" }
+            generationConfig: {
+              responseMimeType: "application/json",
+              responseSchema: menuResponseSchema,
+              maxOutputTokens: 16384
+            }
           })
         });
         var responseData;
@@ -980,6 +1104,64 @@
         }
       }
 
+      function cleanGeminiJsonText(text) {
+        var cleaned = String(text || "").trim();
+        cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+        return cleaned;
+      }
+
+      function getCandidateFinishReason(responseData) {
+        var candidate = responseData && responseData.candidates && responseData.candidates[0];
+        return candidate && candidate.finishReason ? candidate.finishReason : "不明";
+      }
+
+      function createFinalFormatError(error, finishReason) {
+        var detail = error.detail ? "（" + error.detail + "）" : "";
+        var finalError = new Error(
+          "献立の形式チェックに失敗しました。finishReason: " + finishReason +
+          "、失敗箇所: " + (error.location || "不明") + detail
+        );
+        finalError.isMenuFormatError = true;
+        finalError.location = error.location || "不明";
+        finalError.finishReason = finishReason;
+        return finalError;
+      }
+
+      async function generateValidatedMenu(apiKey) {
+        var lastFormatError;
+        var lastFinishReason = "不明";
+        for (var attempt = 0; attempt < 4; attempt++) {
+          try {
+            var responseData = await requestMenuWithRetry(apiKey);
+            lastFinishReason = getCandidateFinishReason(responseData);
+            var text = responseData && responseData.candidates && responseData.candidates[0] &&
+              responseData.candidates[0].content && responseData.candidates[0].content.parts &&
+              responseData.candidates[0].content.parts.map(function (part) { return part.text || ""; }).join("");
+            if (!text) {
+              throw createMenuFormatError("candidates[0].content.parts", "献立の文字列がありません");
+            }
+            var menu;
+            try {
+              menu = validateMenu(JSON.parse(cleanGeminiJsonText(text)));
+            } catch (parseError) {
+              if (parseError.isMenuFormatError) throw parseError;
+              throw createMenuFormatError("JSON解析", "JSONとして読み取れません");
+            }
+            return menu;
+          } catch (error) {
+            if (!error.isMenuFormatError) throw error;
+            lastFormatError = error;
+            if (attempt < 3) {
+              showStatus(
+                "献立の形式を再確認中です。自動で再生成しています…（" + (attempt + 1) + "/3）",
+                "info"
+              );
+            }
+          }
+        }
+        throw createFinalFormatError(lastFormatError, lastFinishReason);
+      }
+
       async function generateMenu() {
         clearStatus();
         var apiKey;
@@ -1000,19 +1182,7 @@
         generateButton.textContent = "献立を考えています…";
         showStatus("月曜から土曜までの献立を作成中です。", "info");
         try {
-          var responseData = await requestMenuWithRetry(apiKey);
-          var text = responseData && responseData.candidates && responseData.candidates[0] &&
-            responseData.candidates[0].content && responseData.candidates[0].content.parts &&
-            responseData.candidates[0].content.parts.map(function (part) { return part.text || ""; }).join("");
-          if (!text) throw new Error("Geminiから献立を受け取れませんでした。条件を変えて再度お試しください。");
-          var menu;
-          try {
-            menu = validateMenu(JSON.parse(text));
-          } catch (parseError) {
-            if (parseError.message.indexOf("献立") === 0 || parseError.message.indexOf("レシピ") === 0 ||
-                parseError.message.indexOf("買い物リスト") === 0) throw parseError;
-            throw new Error("Geminiの返答を献立データとして読み取れませんでした。もう一度お試しください。");
-          }
+          var menu = await generateValidatedMenu(apiKey);
           renderMenu(menu);
           showStatus("献立ができました。アレルギー表示もあわせてご確認ください。", "info");
         } catch (error) {
