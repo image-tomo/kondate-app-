@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ed">
+  <title>こんだて日和｜月曜〜土曜の夕食プラン</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #27332d;
+      --muted: #718078;
+      --green: #34664e;
+      --green-dark: #244b38;
+      --mint: #e8f0e9;
+      --paper: #fffefa;
+      --line: #e5e8df;
+      --coral: #c76b52;
+      --shadow: 0 14px 40px rgba(48, 65, 53, .07);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f5f4ed;
+      color: var(--ink);
+      font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      line-height: 1.65;
+    }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .page { width: min(1060px, calc(100% - 36px)); margin: 0 auto; padding: 32px 0 64px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--green-dark); font-weight: 800; letter-spacing: .03em; }
+    .brand-mark { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 15px; background: var(--green); color: white; font-size: 22px; }
+    .top-note { color: var(--muted); font-size: 13px; }
+    .hero {
+      position: relative; overflow: hidden; padding: 36px 40px; border-radius: 28px;
+      background: #e8efe7; box-shadow: var(--shadow);
+    }
+    .hero:after { content: "🥬"; position: absolute; right: 7%; bottom: -34px; font-size: 142px; opacity: .16; transform: rotate(-17deg); }
+    .eyebrow { color: var(--green); font-size: 12px; font-weight: 800; letter-spacing: .16em; }
+    h1 { margin: 8px 0 10px; font-size: clamp(29px, 5vw, 43px); line-height: 1.25; letter-spacing: .02em; }
+    .hero p { max-width: 580px; margin: 0; color: #5e6f64; }
+    main { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); align-items: start; gap: 22px; margin-top: 22px; }
+    .panel { padding: 25px; border: 1px solid rgba(226, 231, 220, .9); border-radius: 22px; background: var(--paper); box-shadow: var(--shadow); }
+    .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+    h2 { margin: 0; font-size: 19px; }
+    .subheading { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .section-label { margin: 0 0 10px; font-size: 13px; font-weight: 800; }
+    .field { margin-bottom: 17px; }
+    .field label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 700; }
+    .hint { margin-left: 6px; color: #89948d; font-size: 11px; font-weight: 400; }
+    input[type="text"], input[type="password"], input[type="number"], textarea {
+      width: 100%; padding: 11px 13px; border: 1px solid #dfe4dc; border-radius: 11px; outline: none;
+      background: #fff; color: var(--ink); transition: border-color .15s, box-shadow .15s;
+    }
+    input:focus, textarea:focus { border-color: #7aa38a; box-shadow: 0 0 0 3px rgba(76, 128, 93, .12); }
+    textarea { min-height: 76px; resize: vertical; }
+    .inline-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .with-unit { position: relative; }
+    .with-unit input { padding-right: 42px; }
+    .unit { position: absolute; top: 50%; right: 13px; color: var(--muted); font-size: 13px; transform: translateY(-50%); }
+    .settings { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .settings summary { color: var(--green-dark); font-size: 14px; font-weight: 800; cursor: pointer; }
+    .settings-body { padding-top: 15px; }
+    .api-row { display: flex; gap: 8px; }
+    .api-row input { min-width: 0; }
+    .small-button { flex: 0 0 auto; padding: 8px 12px; border: 1px solid #d9e3da; border-radius: 10px; background: #f4f8f3; color: var(--green-dark); font-size: 12px; font-weight: 700; }
+    .save-note { min-height: 20px; margin: 6px 0 0; color: var(--muted); font-size: 11px; }
+    .actions { display: grid; gap: 10px; margin-top: 20px; }
+    .primary, .secondary {
+      display: flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px;
+      border-radius: 13px; font-weight: 800; transition: transform .12s, background .12s;
+    }
+    .primary { border: 0; background: var(--green); color: white; }
+    .primary:hover { background: var(--green-dark); }
+    .secondary { border: 1px solid #dce5dc; background: #f7faf6; color: var(--green-dark); }
+    .primary:active, .secondary:active { transform: translateY(1px); }
+    button:disabled { cursor: wait; opacity: .65; }
+    .status { display: none; margin-top: 15px; padding: 12px 14px; border-radius: 11px; font-size: 13px; }
+    .status.visible { display: block; }
+    .status.error { border: 1px solid #f1d2c8; background: #fff2ee; color: #963f2e; }
+    .status.info { background: #f0f5ef; color: var(--green-dark); }
+    .empty-state { display: grid; min-height: 380px; place-items: center; padding: 30px; text-align: center; }
+    .empty-icon { display: grid; width: 76px; height: 76px; place-items: center; margin: 0 auto 15px; border-radius: 24px; background: var(--mint); font-size: 36px; }
+    .empty-state p { margin: 0; color: var(--muted); font-size: 13px; }
+    .results { display: none; }
+    .results.visible { display: block; }
+    .result-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+    .result-head h2 { font-size: 20px; }
+    .week-tag { padding: 5px 10px; border-radius: 30px; background: #f1f5ee; color: var(--green); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .day-list { display: grid; gap: 10px; }
+    .day-card { padding: 14px 15px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+    .day-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+    .day-title strong { font-size: 14px; }
+    .easy-tag { padding: 2px 8px; border-radius: 20px; background: #fff0e8; color: #a25436; font-size: 10px; font-weight: 700; }
+    .dish { display: grid; grid-template-columns: 54px 1fr; gap: 7px; padding: 3px 0; font-size: 12px; }
+    .dish-kind { color: #819087; }
+    .dish-name { font-weight: 700; }
+    .dish-note { grid-column: 2; margin-top: -3px; color: var(--muted); font-size: 11px; }
+    .recipe-details { grid-column: 2; margin: 2px 0 5px; }
+    .recipe-details summary { width: fit-content; color: var(--green); font-size: 11px; font-weight: 700; cursor: pointer; }
+    .recipe-content { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: #f7f8f4; }
+    .recipe-time { margin: 0 0 5px; color: var(--green-dark); font-size: 11px; font-weight: 700; }
+    .recipe-content ol { margin: 0 0 8px; padding-left: 18px; color: #526158; font-size: 11px; }
+    .recipe-content li + li { margin-top: 2px; }
+    .seasoning-label { margin: 0 0 3px; color: #718078; font-size: 10px; font-weight: 700; }
+    .seasoning-list { margin: 0; color: #526158; font-size: 11px; }
+    .ingredients-label { margin: 7px 0 3px; color: #718078; font-size: 10px; font-weight: 700; }
+    .ingredients-list { margin: 0; color: #526158; font-size: 11px; }
+    .shopping { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .shopping-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .shopping-head h3 { margin: 0; font-size: 16px; }
+    .shopping-view-switch { display: flex; gap: 8px; margin-bottom: 12px; }
+    .view-button { padding: 7px 12px; border: 1px solid #dce5dc; border-radius: 9px; background: #fff; color: var(--green-dark); font-size: 12px; font-weight: 700; }
+    .view-button[aria-pressed="true"] { border-color: var(--green); background: var(--green); color: #fff; }
+    .copy-button { padding: 7px 10px; border: 1px solid #dce5dc; border-radius: 9px; background: white; color: var(--green-dark); font-size: 11px; font-weight: 700; }
+    .shopping-store { margin-top: 15px; padding: 13px; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+    .store-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .store-heading h4 { margin: 0; font-size: 13px; }
+    .shopping-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+    .shopping-list li label { display: flex; align-items: flex-start; gap: 9px; color: #526158; font-size: 12px; cursor: pointer; }
+    .shopping-list input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--green); }
+    .shopping-list input:checked + span { color: #9aa39d; text-decoration: line-through; }
+    #print-shopping-groups { display: none; }
+    .shopping-quantity { display: block; color: #718078; font-size: 11px; }
+    .shopping-empty { margin: 0; color: var(--muted); font-size: 11px; }
+    .footnote { margin: 15px 0 0; color: #8a948d; font-size: 10px; }
+    footer { margin-top: 25px; color: #89938c; font-size: 11px; text-align: center; }
+    .result-actions { display: flex; align-items: center; gap: 8px; }
+    .print-overview { display: none; }
+
+    @media (max-width: 760px) {
+      .page { width: min(100% - 24px, 560px); padding-top: 17px; }
+      .topbar { margin-bottom: 16px; }
+      .top-note { display: none; }
+      .hero { padding: 27px 23px; border-radius: 21px; }
+      .hero:after { right: 1%; bottom: -28px; font-size: 100px; }
+      .hero p { max-width: 90%; font-size: 13px; }
+      main { grid-template-columns: 1fr; gap: 15px; margin-top: 15px; }
+      .panel { padding: 20px; border-radius: 18px; }
+      .empty-state { min-height: 220px; }
+    }
+    @media (max-width: 390px) {
+      .inline-fields { grid-template-columns: 1fr; gap: 0; }
+      .panel { padding: 17px; }
+      .hero:after { opacity: .1; }
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+
+    @media print {
+      :root { color-scheme: light; }
+      body { background: #fff; color: #111; font-size: 9pt; line-height: 1.4; }
+      .page { width: auto; margin: 0; padding: 0; }
+      .topbar, .hero, main > section[aria-labelledby="conditions-title"], footer,
+      .status, .print-button, .copy-button, .shopping-view-switch, .week-tag, .easy-tag, .footnote,
+      .recipe-details summary, .empty-state { display: none !important; }
+      #shopping-groups { display: none !important; }
+      #print-shopping-groups { display: block !important; }
+      main { display: block; margin: 0; }
+      main > section[aria-label="献立の結果"] { padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+      .results, .results.visible { display: block !important; }
+      .result-head { margin: 0 0 5mm; }
+      .result-head h2 { font-size: 16pt; }
+      .print-overview { display: block; margin-bottom: 6mm; break-inside: avoid; page-break-inside: avoid; }
+      .print-overview h3 { margin: 0 0 2mm; font-size: 11pt; }
+      .overview-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8pt; }
+      .overview-table th, .overview-table td { padding: 1.5mm 2mm; border: .4pt solid #555; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+      .overview-table th { background: #eee !important; color: #111; font-weight: 700; }
+      .overview-table th:first-child, .overview-table td:first-child { width: 18mm; }
+      .day-list { display: block; }
+      .day-card { margin: 0 0 4mm; padding: 3mm; border: .5pt solid #666; border-radius: 0; background: #fff; break-inside: avoid; page-break-inside: avoid; }
+      .day-title { margin-bottom: 1mm; }
+      .day-title strong { font-size: 10pt; }
+      .dish { grid-template-columns: 14mm 1fr; gap: 1mm 2mm; padding: .5mm 0; color: #111; font-size: 8pt; }
+      .dish-kind, .dish-note, .recipe-time, .seasoning-label, .seasoning-list,
+      .ingredients-label, .ingredients-list,
+      .recipe-content ol { color: #222; }
+      .dish-note { margin: 0; }
+      .recipe-details { margin: 0 0 1mm; break-inside: avoid; page-break-inside: avoid; }
+      .recipe-details > .recipe-content { display: block !important; }
+      .recipe-content { margin: .5mm 0 1mm; padding: 1mm 2mm; border-left: 1pt solid #999; border-radius: 0; background: #fff; }
+      .recipe-time { margin: 0 0 .5mm; font-size: 8pt; }
+      .recipe-content ol { margin: 0 0 .5mm; padding-left: 4mm; font-size: 8pt; }
+      .recipe-content li + li { margin-top: 0; }
+      .ingredients-label, .seasoning-label { margin: 1mm 0 0; font-size: 7.5pt; }
+      .ingredients-list, .seasoning-list { font-size: 7.5pt; }
+      .recipe-content > .ingredients-label:last-of-type { margin-top: 1mm; }
+      .shopping { margin-top: 5mm; padding-top: 3mm; border-top: 1pt solid #444; }
+      .shopping-head { margin-bottom: 2mm; break-after: avoid; page-break-after: avoid; }
+      .shopping-head h3 { font-size: 12pt; }
+      .shopping-store { margin: 2mm 0; padding: 2mm; border: .5pt solid #777; border-radius: 0; background: #fff; }
+      .store-heading { margin-bottom: 1mm; break-after: avoid; page-break-after: avoid; }
+      .store-heading h4 { font-size: 9pt; }
+      .shopping-list { gap: 0; }
+      .shopping-list li { break-inside: avoid; page-break-inside: avoid; }
+      .shopping-list li label { gap: 2mm; color: #111; font-size: 8pt; }
+      .shopping-list input {
+        flex: 0 0 3mm; width: 3mm; height: 3mm; margin: .5mm 0 0;
+        appearance: none; border: .5pt solid #111; border-radius: 0; background: #fff;
+      }
+      .shopping-list input:checked::after { content: "✓"; position: relative; top: -1.5mm; left: -.2mm; font-size: 8pt; }
+      .shopping-quantity { color: #222; font-size: 7.5pt; }
+      .shopping-empty { color: #222; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">菜</span><span>こんだて日和</span></div>
+      <div class="top-note">毎日のごはんを、ちょっと気楽に。</div>
+    </header>
+
+    <section class="hero" aria-labelledby="page-title">
+        <div class="eyebrow">MON-SAT DINNER PLANNER</div>
+        <h1 id="page-title">月曜〜土曜の夕食、<br>いっしょに考えよう。</h1>
+        <p>家族の好みや冷蔵庫の中身に合わせて、無理なく作れる月曜から土曜までの献立と買い物リストを提案します。</p>
+    </section>
+
+    <main>
+      <section class="panel" aria-labelledby="conditions-title">
+        <div class="panel-heading">
+          <div>
+            <h2 id="conditions-title">献立の条件</h2>
+            <p class="subheading">わかる範囲で入力してください</p>
+          </div>
+          <span aria-hidden="true">📝</span>
+        </div>
+
+        <form id="meal-form">
+          <div class="inline-fields">
+            <div class="field">
+              <label for="people">人数</label>
+              <div class="with-unit"><input id="people" type="number" min="1" max="30" value="4" required><span class="unit">人</span></div>
+            </div>
+            <div class="field">
+              <label for="budget">月曜〜土曜の予算 <span class="hint">任意</span></label>
+              <div class="with-unit"><input id="budget" type="number" min="0" step="100" placeholder="例：8000"><span class="unit">円</span></div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="avoid">苦手な食材・アレルギー <span class="hint">任意</span></label>
+            <textarea id="avoid" placeholder="例：えびアレルギー、きのこが苦手"></textarea>
+          </div>
+          <div class="inline-fields">
+            <div class="field">
+              <label for="easy-days">手抜きしたい日</label>
+              <div class="with-unit"><input id="easy-days" type="number" min="0" max="6" value="2" required><span class="unit">日</span></div>
+            </div>
+            <div class="field">
+              <label for="fridge">冷蔵庫にある食材 <span class="hint">任意</span></label>
+              <input id="fridge" type="text" placeholder="例：キャベツ、卵、豆腐">
+            </div>
+          </div>
+          <div class="field">
+            <label for="requests">そのほかのリクエスト <span class="hint">任意</span></label>
+            <textarea id="requests" placeholder="例：子どもが食べやすい味付け、魚料理を多めに"></textarea>
+          </div>
+
+          <details class="settings" id="preferences-settings" open>
+            <summary>いつもの好み（献立の初期設定）</summary>
+            <div class="settings-body">
+              <div class="field">
+                <label for="preferences">献立に毎回反映する好み</label>
+                <textarea id="preferences" rows="7">献立は月曜から土曜までの6日分。
+夕食は主菜1品＋副菜2品。汁ものは不要なので作らない。
+甘い味付けは苦手。砂糖やみりんを多く使う甘い味付けは避ける。
+玉ねぎは、煮込んでやわらかくなる料理以外では使わない。玉ねぎの代わりに長ねぎ・青ねぎを使うのはOK。
+玉ねぎ以外の食材はすべてOK。
+肉料理を多めにするが、魚料理も入れて、野菜もバランスよく使う。</textarea>
+                <p class="save-note" id="preferences-save-note">変更するとこのブラウザに自動保存され、毎回Geminiへの依頼に含まれます。</p>
+              </div>
+            </div>
+          </details>
+
+          <details class="settings" id="settings">
+            <summary>Gemini APIキーの設定</summary>
+            <div class="settings-body">
+              <div class="field">
+                <label for="api-key">APIキー</label>
+                <div class="api-row">
+                  <input id="api-key" type="password" autocomplete="off" placeholder="AIza...">
+                  <button class="small-button" id="save-key" type="button">保存</button>
+                </div>
+                <p class="save-note" id="save-note">キーはこのブラウザのlocalStorageに保存されます。</p>
+              </div>
+            </div>
+          </details>
+
+          <div class="actions">
+            <button class="primary" id="generate" type="submit"><span aria-hidden="true">✦</span> 月曜〜土曜の献立を作る</button>
+            <button class="secondary" id="sample" type="button">サンプルの献立を見る</button>
+          </div>
+          <div class="status" id="status" role="status" aria-live="polite"></div>
+        </form>
+      </section>
+
+      <section class="panel" aria-label="献立の結果">
+        <div class="empty-state" id="empty-state">
+          <div>
+            <div class="empty-icon" aria-hidden="true">🍽️</div>
+            <h2>献立はここに表示されます</h2>
+            <p>条件を入力して献立を作るか、<br>サンプルで画面を確認してみましょう。</p>
+          </div>
+        </div>
+        <div class="results" id="results" aria-live="polite">
+          <div class="result-head">
+            <h2>月曜〜土曜の夕食プラン</h2>
+            <div class="result-actions">
+              <span class="week-tag">月曜から土曜</span>
+              <button class="copy-button print-button" id="print-plan" type="button">A4で印刷／PDF保存</button>
+            </div>
+          </div>
+          <section class="print-overview" aria-label="月曜から土曜までの献立一覧">
+            <h3>月曜〜土曜の献立一覧</h3>
+            <table class="overview-table">
+              <thead><tr><th>曜日</th><th>主菜</th><th>副菜1</th><th>副菜2</th></tr></thead>
+              <tbody id="print-overview-body"></tbody>
+            </table>
+          </section>
+          <div class="day-list" id="day-list"></div>
+          <div class="shopping">
+            <div class="shopping-head">
+              <h3>買い物リスト</h3>
+            </div>
+            <div class="shopping-view-switch" role="group" aria-label="買い物リストの表示方法">
+              <button class="view-button" id="view-by-category" type="button" aria-pressed="false">種類で見る</button>
+              <button class="view-button" id="view-by-store" type="button" aria-pressed="true">店で分けて見る</button>
+            </div>
+            <div id="shopping-groups"></div>
+            <div id="print-shopping-groups" aria-label="印刷用の食材別・店別買い物リスト"></div>
+            <p class="footnote">※調味料や分量は目安です。アレルギー表示を確認し、安全に調理してください。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>食材のアレルギー情報は、購入時にも必ずご確認ください。</footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var apiKeyInput = document.getElementById("api-key");
+      var saveNote = document.getElementById("save-note");
+      var statusBox = document.getElementById("status");
+      var generateButton = document.getElementById("generate");
+      var sampleButton = document.getElementById("sample");
+      var dayList = document.getElementById("day-list");
+      var overviewBody = document.getElementById("print-overview-body");
+      var shoppingGroups = document.getElementById("shopping-groups");
+      var printShoppingGroups = document.getElementById("print-shopping-groups");
+      var preferencesInput = document.getElementById("preferences");
+      var preferencesSaveNote = document.getElementById("preferences-save-note");
+      var categoryViewButton = document.getElementById("view-by-category");
+      var storeViewButton = document.getElementById("view-by-store");
+      var latestShoppingItems = [];
+      var checkedShoppingItems = Object.create(null);
+      var shoppingView = "store";
+      var storageKey = "kondate-biyori-gemini-api-key";
+      var preferencesStorageKey = "kondate-biyori-preferences";
+      var dayRangePreference = "献立は月曜から土曜までの6日分。";
+      var endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
+      var fallbackEndpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
+      var defaultPreferences = [
+        dayRangePreference,
+        "夕食は主菜1品＋副菜2品。汁ものは不要なので作らない。",
+        "甘い味付けは苦手。砂糖やみりんを多く使う甘い味付けは避ける。",
+        "玉ねぎは、煮込んでやわらかくなる料理以外では使わない。玉ねぎの代わりに長ねぎ・青ねぎを使うのはOK。",
+        "玉ねぎ以外の食材はすべてOK。",
+        "肉料理を多めにするが、魚料理も入れて、野菜もバランスよく使う。"
+      ].join("\n");
+
+      var sampleProteinItems = ["鶏むね肉", "生鮭", "豚こま肉", "合いびき肉", "さば切り身"];
+      var sampleVegetableItems = [
+        "キャベツ", "長ねぎ", "小松菜", "ほうれん草", "トマト", "きゅうり", "レタス", "白菜",
+        "にんじん", "じゃがいも", "かぼちゃ", "小ねぎ", "大葉", "しめじ",
+        "えのき", "ブロッコリー", "しょうが"
+      ];
+      var sampleSeasoningItems = [
+        "みそ", "しょうゆ", "顆粒だし", "乾燥昆布茶", "酢", "ポン酢", "すりごま",
+        "かつお節", "サラダ油", "オリーブ油", "ごま油", "塩", "こしょう", "ドレッシング", "酒"
+      ];
+      var sampleDishIngredients = {
+        "鶏むね肉のしょうゆ焼き": [["鶏むね肉", "約600g"], ["小麦粉", "大さじ2"], ["サラダ油", "大さじ1"]],
+        "小松菜と油揚げのおひたし": [["小松菜", "1束"], ["油揚げ", "1枚"]],
+        "きゅうりの浅漬け": [["きゅうり", "1本"]],
+        "鮭と長ねぎのホイル焼き": [["生鮭", "4切れ"], ["長ねぎ", "1本"], ["しめじ", "1袋"]],
+        "きゅうりとわかめの酢の物": [["きゅうり", "1本"], ["乾燥わかめ", "約3g"]],
+        "じゃがいものバター蒸し": [["じゃがいも", "2個"]],
+        "豚こま肉とキャベツのみそ炒め": [["豚こま肉", "約350g"], ["キャベツ", "1/4玉"]],
+        "トマトと大葉のサラダ": [["トマト", "2個"], ["大葉", "5枚"]],
+        "にんじんのごまあえ": [["にんじん", "1/2本"]],
+        "豆腐入り和風ハンバーグ": [["合いびき肉", "約300g"], ["木綿豆腐", "1/2丁"], ["卵", "1個"], ["パン粉", "大さじ4"]],
+        "にんじんしりしり": [["にんじん", "1/2本"], ["卵", "2個"], ["ツナ缶", "1缶"]],
+        "ブロッコリーのおかか和え": [["ブロッコリー", "1株"]],
+        "ツナときのこの和風パスタ": [["パスタ", "400g"], ["ツナ缶", "1缶"], ["えのき", "1袋"]],
+        "レタスとコーンのサラダ": [["レタス", "1/2玉"], ["コーン缶", "1缶"]],
+        "冷凍枝豆": [["冷凍枝豆", "1袋"]],
+        "豚肉と長ねぎのしょうが焼き": [["豚こま肉", "約450g"], ["長ねぎ", "1本"], ["しょうが", "1かけ"], ["小麦粉", "大さじ2"]],
+        "ほうれん草のごまあえ": [["ほうれん草", "1束"], ["すりごま", "大さじ2"]],
+        "かぼちゃのだし煮": [["かぼちゃ", "1/4個"]]
+      };
+
+      function sampleDish(name, note, timeMinutes, steps, seasonings) {
+        return {
+          name: name,
+          note: note,
+          timeMinutes: timeMinutes,
+          ingredients: sampleDishIngredients[name].map(function (ingredient) {
+            return { name: ingredient[0], amount: ingredient[1] };
+          }),
+          steps: steps,
+          seasonings: seasonings
+        };
+      }
+
+      function sampleShoppingItem(item, total, dailyAmounts, store) {
+        var category = sampleProteinItems.indexOf(item) !== -1 ? "肉・魚" :
+          sampleVegetableItems.indexOf(item) !== -1 ? "野菜" :
+          sampleSeasoningItems.indexOf(item) !== -1 ? "調味料" : "その他";
+        return { item: item, total: total, dailyAmounts: dailyAmounts, store: store, category: category };
+      }
+
+      var sampleMenu = {
+        days: [
+          {
+            day: "月曜日", easy: false,
+            main: sampleDish("鶏むね肉のしょうゆ焼き", "しょうゆと酒で香ばしく焼く", 20,
+              ["鶏肉はそぎ切りにして薄く小麦粉をまぶす。", "油を熱したフライパンで鶏肉を両面焼く。", "酒としょうゆを加え、全体にからめて火を通す。"],
+              [{ name: "しょうゆ", amount: "大さじ1" }, { name: "酒", amount: "大さじ1" }]),
+            sides: [
+              sampleDish("小松菜と油揚げのおひたし", "だしの風味でさっぱり", 10,
+                ["小松菜をゆでて水気を絞り、食べやすく切る。", "油揚げは熱湯をかけて細切りにする。", "だしとしょうゆで和えてなじませる。"],
+                [{ name: "しょうゆ", amount: "小さじ2" }, { name: "顆粒だし", amount: "小さじ1/2" }]),
+              sampleDish("きゅうりの浅漬け", "切ってもむだけの小鉢", 5,
+                ["きゅうりを斜め薄切りにする。", "塩と昆布茶をまぶして軽くもむ。", "冷蔵庫で10分ほど置く。"],
+                [{ name: "塩", amount: "小さじ1/3" }, { name: "昆布茶", amount: "小さじ1" }])
+            ]
+          },
+          {
+            day: "火曜日", easy: true,
+            main: sampleDish("鮭と長ねぎのホイル焼き", "きのこと一緒に包んで手軽に", 25,
+              ["鮭に塩こしょうをふり、長ねぎときのこを切る。", "アルミホイルに鮭と野菜、バターをのせて包む。", "フライパンに並べ、水を入れてふたをし蒸し焼きにする。"],
+              [{ name: "塩", amount: "小さじ1/3" }, { name: "こしょう", amount: "少々" }, { name: "バター", amount: "20g" }]),
+            sides: [
+              sampleDish("きゅうりとわかめの酢の物", "口直しにぴったり", 10,
+                ["わかめを戻し、きゅうりは薄切りにして塩もみする。", "きゅうりの水気をしっかり絞る。", "合わせ酢で和えて冷やす。"],
+                [{ name: "酢", amount: "大さじ1と1/2" }, { name: "しょうゆ", amount: "小さじ1" }]),
+              sampleDish("じゃがいものバター蒸し", "レンジで簡単な副菜", 12,
+                ["じゃがいもを一口大に切り、水にさっとさらす。", "耐熱容器に入れてラップをし、レンジで柔らかくする。", "熱いうちにバターと塩をからめる。"],
+                [{ name: "バター", amount: "15g" }, { name: "塩", amount: "小さじ1/4" }])
+            ]
+          },
+          {
+            day: "水曜日", easy: false,
+            main: sampleDish("豚こま肉とキャベツのみそ炒め", "フライパンひとつでさっと完成", 15,
+              ["豚肉とキャベツを食べやすく切る。", "豚肉を炒め、色が変わったらキャベツを加える。", "合わせ調味料を加えて強火で炒め合わせる。"],
+              [{ name: "みそ", amount: "大さじ2" }, { name: "酒", amount: "大さじ1" }, { name: "しょうゆ", amount: "小さじ2" }]),
+            sides: [
+              sampleDish("トマトと大葉のサラダ", "香りよくさっぱり", 8,
+                ["トマトをくし形に切る。", "大葉を細切りにしてトマトにのせる。", "ポン酢とごま油をかける。"],
+                [{ name: "ポン酢", amount: "大さじ1と1/2" }, { name: "ごま油", amount: "小さじ1" }]),
+              sampleDish("にんじんのごまあえ", "作り置きにも便利", 10,
+                ["にんじんを細切りにしてゆでる。", "水気を切り、熱いうちに調味料と和える。", "白ごまを加えて仕上げる。"],
+                [{ name: "しょうゆ", amount: "小さじ2" }, { name: "すりごま", amount: "大さじ1" }])
+            ]
+          },
+          {
+            day: "木曜日", easy: false,
+            main: sampleDish("豆腐入り和風ハンバーグ", "ふんわり食べやすいポン酢味", 25,
+              ["豆腐は水切りし、ひき肉・卵・パン粉と混ぜる。", "小判形に整えてフライパンで両面を焼く。", "ふたをして中まで火を通し、ポン酢を添える。"],
+              [{ name: "塩", amount: "小さじ1/3" }, { name: "こしょう", amount: "少々" }, { name: "ポン酢", amount: "大さじ3" }]),
+            sides: [
+              sampleDish("にんじんしりしり", "卵で彩りよく", 12,
+                ["にんじんを細切りにする。", "フライパンで炒め、ツナを加える。", "溶き卵を加えて炒め、しょうゆで味付けする。"],
+                [{ name: "しょうゆ", amount: "小さじ2" }, { name: "塩", amount: "少々" }]),
+              sampleDish("ブロッコリーのおかか和え", "レンジで手軽に", 8,
+                ["ブロッコリーを小房に分ける。", "耐熱容器でレンジ加熱し、水気を切る。", "しょうゆとかつお節で和える。"],
+                [{ name: "しょうゆ", amount: "小さじ2" }, { name: "かつお節", amount: "1袋" }])
+            ]
+          },
+          {
+            day: "金曜日", easy: true,
+            main: sampleDish("ツナときのこの和風パスタ", "材料を炒めて麺とあえるだけ", 20,
+              ["パスタを表示時間どおりにゆでる。", "フライパンできのことツナを炒める。", "パスタとゆで汁、しょうゆを加えて和える。"],
+              [{ name: "しょうゆ", amount: "大さじ1と1/2" }, { name: "オリーブ油", amount: "大さじ1" }, { name: "塩", amount: "適量" }]),
+            sides: [
+              sampleDish("レタスとコーンのサラダ", "食卓に彩りをプラス", 7,
+                ["レタスをちぎり、コーンの水気を切る。", "皿に盛り合わせる。", "好みのドレッシングをかける。"],
+                [{ name: "ドレッシング", amount: "大さじ3" }]),
+              sampleDish("冷凍枝豆", "解凍するだけの一品", 5,
+                ["枝豆を袋の表示どおりに解凍する。", "水気を切って器に盛る。", "必要なら塩をふる。"],
+                [{ name: "塩", amount: "少々" }])
+            ]
+          },
+          {
+            day: "土曜日", easy: false,
+            main: sampleDish("豚肉と長ねぎのしょうが焼き", "香味野菜で食べやすく", 18,
+              ["豚肉に薄く小麦粉をまぶす。", "長ねぎと豚肉をフライパンで炒める。", "しょうが、酒、しょうゆを加えて火を通す。"],
+              [{ name: "しょうゆ", amount: "大さじ2" }, { name: "酒", amount: "大さじ1" }, { name: "おろししょうが", amount: "小さじ2" }]),
+            sides: [
+              sampleDish("ほうれん草のごまあえ", "定番の和風副菜", 10,
+                ["ほうれん草をゆでて冷水に取り、水気を絞る。", "食べやすい長さに切る。", "すりごまとしょうゆで和える。"],
+                [{ name: "しょうゆ", amount: "小さじ2" }, { name: "すりごま", amount: "大さじ2" }]),
+              sampleDish("かぼちゃのだし煮", "だしとしょうゆで甘さ控えめ", 18,
+                ["かぼちゃを一口大に切る。", "鍋に皮を下にして並べ、だしを加える。", "落としぶたをして柔らかく煮て、しょうゆで整える。"],
+                [{ name: "しょうゆ", amount: "大さじ1" }, { name: "顆粒だし", amount: "小さじ1" }])
+            ]
+          },
+        ],
+        shoppingList: [
+          sampleShoppingItem("鶏むね肉", "約600g", [{ day: "月曜日", amount: "約600g" }], "スーパー（生鮮）"),
+          sampleShoppingItem("生鮭", "4切れ", [{ day: "火曜日", amount: "4切れ" }], "スーパー（生鮮）"),
+          sampleShoppingItem("豚こま肉", "約800g", [{ day: "水曜日", amount: "約350g" }, { day: "土曜日", amount: "約450g" }], "スーパー（生鮮）"),
+          sampleShoppingItem("合いびき肉", "約300g", [{ day: "木曜日", amount: "約300g" }], "スーパー（生鮮）"),
+          sampleShoppingItem("卵", "3個", [{ day: "木曜日", amount: "3個" }], "スーパー（生鮮）"),
+          sampleShoppingItem("木綿豆腐", "1/2丁", [{ day: "木曜日", amount: "1/2丁" }], "スーパー（生鮮）"),
+          sampleShoppingItem("キャベツ", "1/4玉", [{ day: "水曜日", amount: "1/4玉" }], "スーパー（生鮮）"),
+          sampleShoppingItem("長ねぎ", "2本", [{ day: "火曜日", amount: "1本" }, { day: "土曜日", amount: "1本" }], "スーパー（生鮮）"),
+          sampleShoppingItem("小松菜", "1束", [{ day: "月曜日", amount: "1束" }], "スーパー（生鮮）"),
+          sampleShoppingItem("ほうれん草", "1束", [{ day: "土曜日", amount: "1束" }], "スーパー（生鮮）"),
+          sampleShoppingItem("トマト", "2個", [{ day: "水曜日", amount: "2個" }], "スーパー（生鮮）"),
+          sampleShoppingItem("きゅうり", "2本", [{ day: "月曜日", amount: "1本" }, { day: "火曜日", amount: "1本" }], "スーパー（生鮮）"),
+          sampleShoppingItem("レタス", "1/2玉", [{ day: "金曜日", amount: "1/2玉" }], "スーパー（生鮮）"),
+          sampleShoppingItem("にんじん", "1本", [{ day: "水曜日", amount: "1/2本" }, { day: "木曜日", amount: "1/2本" }], "スーパー（生鮮）"),
+          sampleShoppingItem("じゃがいも", "2個", [{ day: "火曜日", amount: "2個" }], "スーパー（生鮮）"),
+          sampleShoppingItem("かぼちゃ", "1/4個", [{ day: "土曜日", amount: "1/4個" }], "スーパー（生鮮）"),
+          sampleShoppingItem("油揚げ", "1枚", [{ day: "月曜日", amount: "1枚" }], "スーパー（生鮮）"),
+          sampleShoppingItem("大葉", "5枚", [{ day: "水曜日", amount: "5枚" }], "スーパー（生鮮）"),
+          sampleShoppingItem("しめじ", "1袋", [{ day: "火曜日", amount: "1袋" }], "スーパー（生鮮）"),
+          sampleShoppingItem("えのき", "1袋", [{ day: "金曜日", amount: "1袋" }], "スーパー（生鮮）"),
+          sampleShoppingItem("ブロッコリー", "1株", [{ day: "木曜日", amount: "1株" }], "スーパー（生鮮）"),
+          sampleShoppingItem("冷凍枝豆", "1袋", [{ day: "金曜日", amount: "1袋" }], "業務スーパー"),
+          sampleShoppingItem("コーン缶", "1缶", [{ day: "金曜日", amount: "1缶" }], "業務スーパー"),
+          sampleShoppingItem("ツナ缶", "2缶", [{ day: "木曜日", amount: "1缶" }, { day: "金曜日", amount: "1缶" }], "業務スーパー"),
+          sampleShoppingItem("乾燥わかめ", "約3g", [{ day: "火曜日", amount: "約3g" }], "業務スーパー"),
+          sampleShoppingItem("パスタ", "400g", [{ day: "金曜日", amount: "400g" }], "業務スーパー"),
+          sampleShoppingItem("パン粉", "適量", [{ day: "木曜日", amount: "適量" }], "業務スーパー"),
+          sampleShoppingItem("みそ", "大さじ2", [{ day: "水曜日", amount: "大さじ2" }], "業務スーパー"),
+          sampleShoppingItem("しょうゆ", "適量", [{ day: "月曜日", amount: "大さじ1と小さじ2" }, { day: "火曜日", amount: "小さじ1" }, { day: "水曜日", amount: "適量" }, { day: "木曜日", amount: "小さじ4" }, { day: "金曜日", amount: "大さじ1と1/2" }, { day: "土曜日", amount: "適量" }], "業務スーパー"),
+          sampleShoppingItem("顆粒だし", "小さじ1と1/2", [{ day: "月曜日", amount: "小さじ1/2" }, { day: "土曜日", amount: "小さじ1" }], "業務スーパー"),
+          sampleShoppingItem("乾燥昆布茶", "適量", [{ day: "月曜日", amount: "小さじ1程度" }], "業務スーパー"),
+          sampleShoppingItem("酢", "大さじ1と1/2", [{ day: "火曜日", amount: "大さじ1と1/2" }], "業務スーパー"),
+          sampleShoppingItem("ポン酢", "大さじ1と1/2", [{ day: "水曜日", amount: "大さじ1と1/2" }], "業務スーパー"),
+          sampleShoppingItem("すりごま", "適量", [{ day: "水曜日", amount: "大さじ1程度" }, { day: "土曜日", amount: "大さじ2程度" }], "業務スーパー"),
+          sampleShoppingItem("かつお節", "1袋", [{ day: "木曜日", amount: "1袋" }], "業務スーパー"),
+          sampleShoppingItem("バター", "35g", [{ day: "火曜日", amount: "35g" }], "業務スーパー"),
+          sampleShoppingItem("オリーブ油", "適量", [{ day: "金曜日", amount: "大さじ1程度" }], "業務スーパー"),
+          sampleShoppingItem("ごま油", "適量", [{ day: "水曜日", amount: "小さじ1程度" }], "業務スーパー"),
+          sampleShoppingItem("塩", "適量", [{ day: "火曜日", amount: "少々" }, { day: "木曜日", amount: "少々" }, { day: "金曜日", amount: "少々" }], "業務スーパー"),
+          sampleShoppingItem("こしょう", "少々", [{ day: "火曜日", amount: "少々" }], "業務スーパー"),
+          sampleShoppingItem("小麦粉", "適量", [{ day: "月曜日", amount: "適量" }, { day: "土曜日", amount: "適量" }], "業務スーパー"),
+          sampleShoppingItem("しょうが", "約1かけ", [{ day: "土曜日", amount: "約1かけ" }], "スーパー（生鮮）"),
+          sampleShoppingItem("ドレッシング", "適量", [{ day: "金曜日", amount: "大さじ3程度" }], "業務スーパー"),
+          sampleShoppingItem("酒", "大さじ3", [{ day: "月曜日", amount: "大さじ1" }, { day: "水曜日", amount: "大さじ1" }, { day: "土曜日", amount: "大さじ1" }], "業務スーパー"),
+          sampleShoppingItem("サラダ油", "適量", [{ day: "月曜日", amount: "大さじ1" }, { day: "水曜日", amount: "適量" }, { day: "木曜日", amount: "適量" }, { day: "土曜日", amount: "適量" }], "業務スーパー")
+        ]
+      };
+
+      function showStatus(message, type) {
+        statusBox.textContent = message;
+        statusBox.className = "status visible " + type;
+      }
+
+      function clearStatus() {
+        statusBox.textContent = "";
+        statusBox.className = "status";
+      }
+
+      function addTextElement(parent, tag, className, text) {
+        var element = document.createElement(tag);
+        if (className) element.className = className;
+        element.textContent = text;
+        parent.appendChild(element);
+        return element;
+      }
+
+      function renderMenu(menu) {
+        dayList.textContent = "";
+        overviewBody.textContent = "";
+        checkedShoppingItems = Object.create(null);
+        latestShoppingItems = mergeShoppingItems(menu.shoppingList);
+
+        function renderDish(card, label, dish) {
+          var row = document.createElement("div");
+          row.className = "dish";
+          addTextElement(row, "span", "dish-kind", label);
+          addTextElement(row, "span", "dish-name", dish.name);
+          if (dish.note) addTextElement(row, "span", "dish-note", dish.note);
+
+          var details = document.createElement("details");
+          details.className = "recipe-details";
+          addTextElement(details, "summary", "", "レシピ・食材・調味料");
+          var content = document.createElement("div");
+          content.className = "recipe-content";
+          addTextElement(content, "p", "recipe-time", "目安 " + dish.timeMinutes + "分");
+          addTextElement(content, "p", "ingredients-label", "食材と分量");
+          addTextElement(content, "p", "ingredients-list", dish.ingredients.map(function (ingredient) {
+            return ingredient.name + " " + ingredient.amount;
+          }).join("、"));
+          addTextElement(content, "p", "seasoning-label", "使う調味料");
+          addTextElement(content, "p", "seasoning-list", dish.seasonings.length
+            ? dish.seasonings.map(function (seasoning) { return seasoning.name + " " + seasoning.amount; }).join("、")
+            : "なし");
+          addTextElement(content, "p", "ingredients-label", "作り方");
+          var steps = document.createElement("ol");
+          dish.steps.forEach(function (step) {
+            addTextElement(steps, "li", "", step);
+          });
+          content.appendChild(steps);
+          details.appendChild(content);
+          row.appendChild(details);
+          card.appendChild(row);
+        }
+
+        menu.days.forEach(function (day) {
+          var overviewRow = document.createElement("tr");
+          addTextElement(overviewRow, "td", "", day.day);
+          addTextElement(overviewRow, "td", "", day.main.name);
+          addTextElement(overviewRow, "td", "", day.sides[0].name);
+          addTextElement(overviewRow, "td", "", day.sides[1].name);
+          overviewBody.appendChild(overviewRow);
+
+          var card = document.createElement("article");
+          card.className = "day-card";
+          var title = document.createElement("div");
+          title.className = "day-title";
+          addTextElement(title, "strong", "", day.day);
+          if (day.easy) addTextElement(title, "span", "easy-tag", "手軽メニュー");
+          card.appendChild(title);
+          renderDish(card, "主菜", day.main);
+          day.sides.forEach(function (side, index) {
+            renderDish(card, "副菜" + (index + 1), side);
+          });
+          dayList.appendChild(card);
+        });
+
+        renderShoppingGroups();
+        renderPrintShoppingGroups();
+        document.getElementById("empty-state").style.display = "none";
+        document.getElementById("results").classList.add("visible");
+      }
+
+      function combineQuantityStrings(amounts) {
+        var parsed = amounts.map(function (amount) {
+          var match = String(amount).trim().match(/^(約)?(\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?)(.*)$/);
+          if (!match) return null;
+          var parts = match[2].split("/");
+          var value = Number(parts[0]) / (parts.length === 2 ? Number(parts[1]) : 1);
+          return Number.isFinite(value) ? { prefix: match[1] || "", value: value, unit: match[3] } : null;
+        });
+        if (parsed.every(function (entry) { return entry && entry.prefix === parsed[0].prefix && entry.unit === parsed[0].unit; })) {
+          var total = parsed.reduce(function (sum, entry) { return sum + entry.value; }, 0);
+          return parsed[0].prefix + String(Number(total.toFixed(3))) + parsed[0].unit;
+        }
+        var uniqueAmounts = amounts.filter(function (amount, index) {
+          return amounts.indexOf(amount) === index;
+        });
+        return uniqueAmounts.join("＋");
+      }
+
+      function mergeShoppingItems(items) {
+        var merged = [];
+        var byName = Object.create(null);
+        items.forEach(function (entry) {
+          var name = entry.item.trim();
+          var current = byName[name];
+          if (!current) {
+            current = {
+              item: name,
+              total: entry.total,
+              dailyAmounts: entry.dailyAmounts.map(function (use) { return { day: use.day, amount: use.amount }; }),
+              store: entry.store,
+              category: entry.category
+            };
+            byName[name] = current;
+            merged.push(current);
+            return;
+          }
+          current.total = combineQuantityStrings([current.total, entry.total]);
+          entry.dailyAmounts.forEach(function (use) {
+            var existing = current.dailyAmounts.find(function (daily) { return daily.day === use.day; });
+            if (existing) existing.amount = combineQuantityStrings([existing.amount, use.amount]);
+            else current.dailyAmounts.push({ day: use.day, amount: use.amount });
+          });
+        });
+        return merged;
+      }
+
+      function shoppingGroupDefinitions(view) {
+        return view === "category"
+          ? [
+            { key: "category", value: "肉・魚", title: "肉・魚" },
+            { key: "category", value: "野菜", title: "野菜" },
+            { key: "category", value: "その他", title: "その他" },
+            { key: "category", value: "調味料", title: "調味料" }
+          ]
+          : [
+            { key: "store", value: "業務スーパー", title: "業務スーパー" },
+            { key: "store", value: "スーパー（生鮮）", title: "スーパー（生鮮）" }
+          ];
+      }
+
+      function renderShoppingGroupsInto(container, groups, includeCopyButtons) {
+        container.textContent = "";
+        groups.forEach(function (group) {
+          var items = latestShoppingItems.filter(function (entry) { return entry[group.key] === group.value; });
+          var section = document.createElement("section");
+          section.className = "shopping-store";
+          var heading = document.createElement("div");
+          heading.className = "store-heading";
+          addTextElement(heading, "h4", "", group.title);
+          if (includeCopyButtons && group.key === "store") {
+            var copyButton = addTextElement(heading, "button", "copy-button", "この店のリストをコピー");
+            copyButton.type = "button";
+            copyButton.addEventListener("click", function () { copyShoppingList(group.value); });
+          }
+          section.appendChild(heading);
+
+          if (items.length) {
+            var list = document.createElement("ul");
+            list.className = "shopping-list";
+            items.forEach(function (entry) {
+              var li = document.createElement("li");
+              var label = document.createElement("label");
+              var checkbox = document.createElement("input");
+              checkbox.type = "checkbox";
+              checkbox.setAttribute("data-shopping-item", entry.item);
+              checkbox.checked = checkedShoppingItems[entry.item] === true;
+              var text = document.createElement("span");
+              addTextElement(text, "span", "", entry.item);
+              var dayAmounts = entry.dailyAmounts.map(function (use) {
+                return use.day.charAt(0) + use.amount;
+              }).join("・");
+              addTextElement(text, "span", "shopping-quantity",
+                "合計" + entry.total + (dayAmounts ? "（" + dayAmounts + "）" : ""));
+              label.appendChild(checkbox);
+              label.appendChild(text);
+              li.appendChild(label);
+              list.appendChild(li);
+            });
+            section.appendChild(list);
+          } else {
+            addTextElement(section, "p", "shopping-empty", "この店で買うものはありません。");
+          }
+          container.appendChild(section);
+        });
+      }
+
+      function renderShoppingGroups() {
+        renderShoppingGroupsInto(shoppingGroups, shoppingGroupDefinitions(shoppingView), true);
+      }
+
+      function renderPrintShoppingGroups() {
+        renderShoppingGroupsInto(
+          printShoppingGroups,
+          shoppingGroupDefinitions("category").concat(shoppingGroupDefinitions("store")),
+          false
+        );
+      }
+
+      function setShoppingView(view) {
+        shoppingView = view;
+        categoryViewButton.setAttribute("aria-pressed", view === "category" ? "true" : "false");
+        storeViewButton.setAttribute("aria-pressed", view === "store" ? "true" : "false");
+        renderShoppingGroups();
+      }
+
+      function validateDish(dish) {
+        if (!dish || typeof dish.name !== "string" || typeof dish.timeMinutes !== "number" ||
+            !Number.isFinite(dish.timeMinutes) || dish.timeMinutes < 1 ||
+            !Array.isArray(dish.ingredients) || dish.ingredients.length === 0 ||
+            !dish.ingredients.every(function (ingredient) {
+              return ingredient && typeof ingredient.name === "string" && typeof ingredient.amount === "string";
+            }) ||
+            !Array.isArray(dish.steps) || dish.steps.length < 3 || dish.steps.length > 5 ||
+            !dish.steps.every(function (step) { return typeof step === "string"; }) ||
+            !Array.isArray(dish.seasonings) ||
+            !dish.seasonings.every(function (seasoning) {
+              return seasoning && typeof seasoning.name === "string" && typeof seasoning.amount === "string";
+            })) {
+          throw new Error("レシピの形式が正しくありません。もう一度作成してください。");
+        }
+        dish.note = typeof dish.note === "string" ? dish.note : "";
+        return dish;
+      }
+
+      function validateMenu(data) {
+        if (!data || !Array.isArray(data.days) || data.days.length !== 6 || !Array.isArray(data.shoppingList)) {
+          throw new Error("献立データの形式が正しくありません。もう一度お試しください。");
+        }
+        var expectedDays = ["月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"];
+        data.days.forEach(function (day, index) {
+          if (!day || !Array.isArray(day.sides) || day.sides.length !== 2) {
+            throw new Error("献立の一部が不足しています。もう一度作成してください。");
+          }
+          day.day = expectedDays[index];
+          day.main = validateDish(day.main);
+          day.sides = day.sides.map(validateDish);
+          day.easy = day.easy === true;
+        });
+        data.shoppingList.forEach(function (entry, index) {
+          if (!entry || typeof entry.item !== "string" || typeof entry.total !== "string" ||
+              (entry.store !== "業務スーパー" && entry.store !== "スーパー（生鮮）") ||
+              ["肉・魚", "野菜", "その他", "調味料"].indexOf(entry.category) === -1 ||
+              !Array.isArray(entry.dailyAmounts) ||
+              !entry.dailyAmounts.every(function (use) {
+                return use && expectedDays.indexOf(use.day) !== -1 && typeof use.amount === "string";
+              })) {
+            throw new Error("買い物リストの形式が正しくありません。もう一度作成してください。");
+          }
+        });
+        return data;
+      }
+
+      function getSavedApiKey() {
+        try {
+          return localStorage.getItem(storageKey) || "";
+        } catch (error) {
+          throw new Error("ブラウザの保存領域を利用できません。プライベートブラウズの設定をご確認ください。");
+        }
+      }
+
+      function saveApiKey() {
+        try {
+          var key = apiKeyInput.value.trim();
+          if (key) localStorage.setItem(storageKey, key);
+          else localStorage.removeItem(storageKey);
+          saveNote.textContent = key ? "APIキーをこのブラウザに保存しました。" : "保存済みのAPIキーを削除しました。";
+          saveNote.style.color = "#34664e";
+        } catch (error) {
+          saveNote.textContent = "保存できませんでした。ブラウザの保存設定をご確認ください。";
+          saveNote.style.color = "#963f2e";
+        }
+      }
+
+      function loadPreferences() {
+        try {
+          var saved = localStorage.getItem(preferencesStorageKey);
+          if (saved !== null && saved.indexOf(dayRangePreference) === -1) {
+            saved = dayRangePreference + (saved ? "\n" + saved : "");
+            localStorage.setItem(preferencesStorageKey, saved);
+          }
+          preferencesInput.value = saved === null ? defaultPreferences : saved;
+          if (saved !== null) preferencesSaveNote.textContent = "保存済みの好みを読み込みました。変更は自動保存されます。";
+        } catch (error) {
+          preferencesInput.value = defaultPreferences;
+          preferencesSaveNote.textContent = "保存領域を利用できないため、変更は次回に残りません。";
+          preferencesSaveNote.style.color = "#963f2e";
+        }
+      }
+
+      function savePreferences() {
+        try {
+          localStorage.setItem(preferencesStorageKey, preferencesInput.value);
+          preferencesSaveNote.textContent = "好みをこのブラウザに保存しました。";
+          preferencesSaveNote.style.color = "#34664e";
+        } catch (error) {
+          preferencesSaveNote.textContent = "保存できませんでした。ブラウザの保存設定をご確認ください。";
+          preferencesSaveNote.style.color = "#963f2e";
+        }
+      }
+
+      async function copyShoppingList(store) {
+        var text = latestShoppingItems.filter(function (entry) {
+          return entry.store === store;
+        }).map(function (entry) {
+          var byDay = entry.dailyAmounts.map(function (use) {
+            return use.day + " " + use.amount;
+          }).join("・");
+          return "[ ] " + entry.item + " 合計" + entry.total + (byDay ? "（" + byDay + "）" : "");
+        }).join("\n");
+        try {
+          await navigator.clipboard.writeText(text);
+          showStatus(store + "の買い物リストをコピーしました。", "info");
+        } catch (error) {
+          var fallback = document.createElement("textarea");
+          fallback.value = text;
+          fallback.style.position = "fixed";
+          fallback.style.opacity = "0";
+          document.body.appendChild(fallback);
+          fallback.select();
+          var copied = document.execCommand("copy");
+          fallback.remove();
+          if (copied) showStatus(store + "の買い物リストをコピーしました。", "info");
+          else showStatus("コピーできませんでした。ブラウザの権限をご確認ください。", "error");
+        }
+      }
+
+      function buildPrompt() {
+        var budget = document.getElementById("budget").value;
+        return [
+          "あなたは家庭料理の献立作成アシスタントです。以下の条件を守り、日本語のJSONだけを返してください。",
+          "月曜日から土曜日まで6日分の夕食を作り、各日につき主菜1品、副菜2品だけを含めてください。日曜日の献立は作らないでください。汁物は不要なので絶対に作らないでください。",
+          "主菜と副菜2品の全18品それぞれに、目安の調理時間（分）、食材と人数分の分量、調味料と人数分の分量、3〜5個の短い作り方手順を含めてください。",
+          "料理の材料・調味料の分量は、入力された人数分にしてください。買い物リストには料理に必要な全食材と調味料を個別に含め（冷蔵庫にあると入力された食材は除く）、同じ食材の重複をまとめて6日分の合計量と使う曜日ごとの量を必ず記載してください。",
+          "買い物リストのcategoryは「肉・魚」「野菜」「その他」「調味料」のいずれかにしてください。肉と生の魚は「肉・魚」、生鮮野菜は「野菜」、卵、豆腐、乳製品、乾物、缶詰、麺、米、冷凍食品は「その他」、調味料は「調味料」です。",
+          "買い物リストの店は必ず「業務スーパー」か「スーパー（生鮮）」のどちらかにしてください。冷凍食品、加工食品、乾物、調味料、缶詰、麺、米など業務スーパーでも買えるものは「業務スーパー」にし、生鮮野菜、肉、魚、卵、乳製品、豆腐などは「スーパー（生鮮）」にしてください。どちらでも買えるものは「業務スーパー」にしてください。",
+          "手抜きしたい日数を目安に、その日に調理しやすいメニューを割り当てて easy を true にしてください。",
+          "アレルギー食材は絶対に使わず、苦手な食材も避けてください。冷蔵庫の食材を優先して活用し、予算が指定された場合はできるだけ配慮してください。",
+          'JSONの形式: {"days":[{"day":"月曜日","main":{"name":"料理名","note":"短い説明","timeMinutes":20,"ingredients":[{"name":"鶏肉","amount":"600g"}],"seasonings":[{"name":"しょうゆ","amount":"大さじ2"}],"steps":["手順1","手順2","手順3"]},"sides":[{"name":"副菜1","note":"","timeMinutes":10,"ingredients":[{"name":"野菜","amount":"2個"}],"seasonings":[],"steps":["手順1","手順2","手順3"]},{"name":"副菜2","note":"","timeMinutes":10,"ingredients":[{"name":"食材","amount":"適量"}],"seasonings":[],"steps":["手順1","手順2","手順3"]}],"easy":false}],"shoppingList":[{"item":"鶏肉","total":"600g","dailyAmounts":[{"day":"月曜日","amount":"600g"}],"store":"スーパー（生鮮）","category":"肉・魚"}]}',
+          "",
+          "いつもの好み（必ず反映）: " + (preferencesInput.value.trim() || "（設定は空欄です）"),
+          "人数: " + document.getElementById("people").value + "人",
+          "月曜〜土曜の予算: " + (budget ? budget + "円" : "指定なし"),
+          "苦手な食材・アレルギー: " + (document.getElementById("avoid").value.trim() || "なし"),
+          "手抜きしたい日数: " + document.getElementById("easy-days").value + "日",
+          "冷蔵庫にある食材: " + (document.getElementById("fridge").value.trim() || "指定なし"),
+          "そのほかのリクエスト: " + (document.getElementById("requests").value.trim() || "なし")
+        ].join("\n");
+      }
+
+      function apiErrorMessage(status, errorData) {
+        var detail = errorData && errorData.error && errorData.error.message;
+        if (status === 400) return "入力内容を確認できませんでした。" + (detail ? " (" + detail + ")" : "");
+        if (status === 401 || status === 403) return "APIキーが無効か、このAPIを利用する権限がありません。設定欄のキーをご確認ください。";
+        if (status === 404) return "指定されたGeminiモデルが見つかりません。モデル名やAPIの提供状況をご確認ください。";
+        if (status === 429) return "APIの利用上限に達しました。少し時間をおいてからお試しください。";
+        if (status >= 500) return "Geminiのサービスで一時的なエラーが発生しています。時間をおいて再度お試しください。";
+        return "献立を作成できませんでした。" + (detail ? " 詳細: " + detail : " 入力とAPI設定をご確認ください。");
+      }
+
+      function redactApiKey(message, apiKey) {
+        return String(message || "").split(apiKey).join("[非表示]");
+      }
+
+      async function requestMenuModel(modelEndpoint, apiKey, prompt) {
+        var response = await fetch(modelEndpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+        var responseData;
+        try {
+          responseData = await response.json();
+        } catch (parseError) {
+          responseData = null;
+        }
+        if (!response.ok) {
+          var detail = responseData && responseData.error && responseData.error.message;
+          detail = redactApiKey(detail || apiErrorMessage(response.status, responseData), apiKey);
+          var apiError = new Error("Gemini APIエラー（HTTP " + response.status + "）: " + detail);
+          apiError.status = response.status;
+          throw apiError;
+        }
+        if (!responseData) throw new Error("Geminiから読み取れない応答がありました。時間をおいて再度お試しください。");
+        return responseData;
+      }
+
+      async function requestMenuWithRetry(apiKey) {
+        var retryDelays = [2000, 5000, 10000];
+        var prompt = buildPrompt();
+        for (var attempt = 0; ; attempt++) {
+          try {
+            return await requestMenuModel(endpoint, apiKey, prompt);
+          } catch (error) {
+            if (error.status !== 429 && error.status !== 503) throw error;
+            if (attempt >= retryDelays.length) {
+              showStatus("通常モデルでの再試行が上限に達しました。軽量モデルを試しています…", "info");
+              return requestMenuModel(fallbackEndpoint, apiKey, prompt);
+            }
+            showStatus("Geminiが混んでいます。再試行中です…（" + (attempt + 1) + "/3）", "info");
+            await new Promise(function (resolve) {
+              window.setTimeout(resolve, retryDelays[attempt]);
+            });
+          }
+        }
+      }
+
+      async function generateMenu() {
+        clearStatus();
+        var apiKey;
+        try {
+          apiKey = apiKeyInput.value.trim() || getSavedApiKey();
+        } catch (error) {
+          showStatus(error.message, "error");
+          return;
+        }
+        if (!apiKey) {
+          document.getElementById("settings").open = true;
+          showStatus("献立を作るにはGemini APIキーが必要です。設定欄に入力するか、サンプルをご覧ください。", "error");
+          return;
+        }
+
+        generateButton.disabled = true;
+        sampleButton.disabled = true;
+        generateButton.textContent = "献立を考えています…";
+        showStatus("月曜から土曜までの献立を作成中です。", "info");
+        try {
+          var responseData = await requestMenuWithRetry(apiKey);
+          var text = responseData && responseData.candidates && responseData.candidates[0] &&
+            responseData.candidates[0].content && responseData.candidates[0].content.parts &&
+            responseData.candidates[0].content.parts.map(function (part) { return part.text || ""; }).join("");
+          if (!text) throw new Error("Geminiから献立を受け取れませんでした。条件を変えて再度お試しください。");
+          var menu;
+          try {
+            menu = validateMenu(JSON.parse(text));
+          } catch (parseError) {
+            if (parseError.message.indexOf("献立") === 0 || parseError.message.indexOf("レシピ") === 0 ||
+                parseError.message.indexOf("買い物リスト") === 0) throw parseError;
+            throw new Error("Geminiの返答を献立データとして読み取れませんでした。もう一度お試しください。");
+          }
+          renderMenu(menu);
+          showStatus("献立ができました。アレルギー表示もあわせてご確認ください。", "info");
+        } catch (error) {
+          if (error instanceof TypeError && (error.message.indexOf("fetch") !== -1 || error.message.indexOf("Network") !== -1)) {
+            showStatus("通信できませんでした。インターネット接続とAPIの利用設定をご確認ください。", "error");
+          } else {
+            showStatus(redactApiKey(error.message || "予期しないエラーが発生しました。再度お試しください。", apiKey), "error");
+          }
+        } finally {
+          generateButton.disabled = false;
+          sampleButton.disabled = false;
+          generateButton.innerHTML = '<span aria-hidden="true">✦</span> 月曜〜土曜の献立を作る';
+        }
+      }
+
+      document.getElementById("meal-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var people = Number(document.getElementById("people").value);
+        var easyDays = Number(document.getElementById("easy-days").value);
+        if (!Number.isInteger(people) || people < 1 || people > 30) {
+          showStatus("人数は1〜30人で入力してください。", "error");
+          return;
+        }
+        if (!Number.isInteger(easyDays) || easyDays < 0 || easyDays > 6) {
+          showStatus("手抜きしたい日数は0〜6日で入力してください。", "error");
+          return;
+        }
+        generateMenu();
+      });
+
+      document.getElementById("save-key").addEventListener("click", saveApiKey);
+      preferencesInput.addEventListener("input", savePreferences);
+      categoryViewButton.addEventListener("click", function () { setShoppingView("category"); });
+      storeViewButton.addEventListener("click", function () { setShoppingView("store"); });
+      shoppingGroups.addEventListener("change", function (event) {
+        var checkbox = event.target;
+        if (checkbox.matches("input[data-shopping-item]")) {
+          var itemName = checkbox.getAttribute("data-shopping-item");
+          checkedShoppingItems[itemName] = checkbox.checked;
+          Array.prototype.forEach.call(printShoppingGroups.querySelectorAll("input[data-shopping-item]"), function (printCheckbox) {
+            if (printCheckbox.getAttribute("data-shopping-item") === itemName) printCheckbox.checked = checkbox.checked;
+          });
+        }
+      });
+      sampleButton.addEventListener("click", function () {
+        clearStatus();
+        renderMenu(JSON.parse(JSON.stringify(sampleMenu)));
+        showStatus("4人分・月曜から土曜までのサンプル献立を表示しています。", "info");
+      });
+      document.getElementById("print-plan").addEventListener("click", function () {
+        var recipes = Array.prototype.slice.call(document.querySelectorAll(".recipe-details"));
+        var wasOpen = recipes.map(function (recipe) { return recipe.open; });
+        try {
+          recipes.forEach(function (recipe) { recipe.open = true; });
+          window.print();
+        } finally {
+          recipes.forEach(function (recipe, index) { recipe.open = wasOpen[index]; });
+        }
+      });
+
+      loadPreferences();
+      try {
+        apiKeyInput.value = getSavedApiKey();
+        if (apiKeyInput.value) saveNote.textContent = "保存済みのAPIキーがあります。このブラウザ内だけで使用します。";
+      } catch (error) {
+        saveNote.textContent = error.message;
+        saveNote.style.color = "#963f2e";
+      }
+    }());
+  </script>
+</body>
+</html>
