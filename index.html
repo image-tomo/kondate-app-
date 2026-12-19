@@ -130,6 +130,33 @@
     footer { margin-top: 25px; color: #89938c; font-size: 11px; text-align: center; }
     .result-actions { display: flex; align-items: center; gap: 8px; }
     .print-overview { display: none; }
+    .print-instruction {
+      display: none;
+      position: relative;
+      margin: 12px 0 16px;
+      padding: 14px 42px 14px 14px;
+      border: 1px solid #d9e5da;
+      border-radius: 12px;
+      background: #f0f5ef;
+      color: var(--green-dark);
+      font-size: 13px;
+      line-height: 1.75;
+    }
+    .print-instruction.visible { display: block; }
+    .print-instruction-close {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--green-dark);
+      font-size: 20px;
+      line-height: 1;
+    }
 
     @media (max-width: 760px) {
       .page { width: min(100% - 24px, 560px); padding-top: 17px; }
@@ -159,7 +186,7 @@
       .page { width: auto; margin: 0; padding: 0; }
       .topbar, .hero, main > section[aria-labelledby="conditions-title"], footer,
       .status, .print-button, .copy-button, .shopping-view-switch, .week-tag, .easy-tag, .footnote,
-      .recipe-details summary, .empty-state { display: none !important; }
+      .recipe-details summary, .empty-state, .print-instruction { display: none !important; }
       #shopping-groups { display: none !important; }
       #print-shopping-groups { display: block !important; }
       main { display: block; margin: 0; }
@@ -317,6 +344,10 @@
               <button class="copy-button print-button" id="print-plan" type="button">A4で印刷／PDF保存</button>
             </div>
           </div>
+          <div class="print-instruction" id="print-instruction" role="note" aria-live="polite">
+            <button class="print-instruction-close" id="close-print-instruction" type="button" aria-label="案内を閉じる">×</button>
+            iPhoneでは、Safari下の共有ボタン（四角から矢印が出ている印）を押して、『プリント』を選んでください。PDFにしたい時は、印刷画面のプレビューを指で広げると保存できます
+          </div>
           <section class="print-overview" aria-label="月曜から土曜までの献立一覧">
             <h3>月曜〜土曜の献立一覧</h3>
             <table class="overview-table">
@@ -360,6 +391,7 @@
       var preferencesSaveNote = document.getElementById("preferences-save-note");
       var categoryViewButton = document.getElementById("view-by-category");
       var storeViewButton = document.getElementById("view-by-store");
+      var printInstruction = document.getElementById("print-instruction");
       var latestShoppingItems = [];
       var checkedShoppingItems = Object.create(null);
       var shoppingView = "store";
@@ -861,6 +893,14 @@
         renderShoppingGroups();
       }
 
+      function isIOSSafari() {
+        var userAgent = navigator.userAgent || "";
+        var isIOS = /iPad|iPhone|iPod/.test(userAgent) ||
+          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        var isSafari = /Safari/.test(userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(userAgent);
+        return isIOS && isSafari;
+      }
+
       function createMenuFormatError(location, detail) {
         var error = new Error("レシピの形式が正しくありません。もう一度作成してください。");
         error.isMenuFormatError = true;
@@ -1232,7 +1272,15 @@
         renderMenu(JSON.parse(JSON.stringify(sampleMenu)));
         showStatus("4人分・月曜から土曜までのサンプル献立を表示しています。", "info");
       });
+      document.getElementById("close-print-instruction").addEventListener("click", function () {
+        printInstruction.classList.remove("visible");
+      });
       document.getElementById("print-plan").addEventListener("click", function () {
+        if (isIOSSafari()) {
+          printInstruction.classList.add("visible");
+          printInstruction.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          return;
+        }
         var recipes = Array.prototype.slice.call(document.querySelectorAll(".recipe-details"));
         var wasOpen = recipes.map(function (recipe) { return recipe.open; });
         try {
